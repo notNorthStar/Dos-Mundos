@@ -18,9 +18,9 @@
 **Dos Mundos** es un juego cooperativo de terror en 3D (estilo PSX) para dos personas: un **Five Nights at Freddy's cooperativo**.
 
 - **Jugador1 = Vista.** La persona que ve el juego. En la historia está encerrada en la caseta de vigilancia: ve las cámaras y controla las puertas, **pero no puede hablar** (un gas le quitó la voz). Oye el edificio por la bocina de su caseta (desde el 2026-11-24 también usa audífonos). Se comunica **con señas de la Lengua de Señas Mexicana** frente a la cámara: arma un mensaje, lo confirma y le llega a Oído por el radio.
-- **Jugador2 = Oído.** La persona que juega **con los ojos vendados y audífonos**. En la historia está a oscuras dentro del edificio, con un monstruo que caza por el ruido. Se mueve **por casillas con WASD o flechas** (el mouse solo gira la cabeza), se orienta con **audio espacial 3D** y con una **pulsera háptica**, y obedece (o no) lo que Vista le dice por el radio.
+- **Jugador2 = Oído.** La persona que juega **con los ojos vendados y audífonos**. En la historia está a oscuras dentro del edificio, con un monstruo que caza por el ruido. Se mueve **por casillas con WASD o flechas** (el mouse solo gira la cabeza), se orienta con **audio espacial 3D**, y obedece (o no) lo que Vista le dice por el radio.
 
-Es un proyecto de la universidad: se presentará en un **foro de proyectos** y su rubrica pide **al menos dos interfaces además de la gráfica**. Dos Mundos usa cuatro: **gestual** (señas), **auditiva espacial 3D**, **de voz** (radio sintetizado, transcripción y volumen como ruido) y **háptica** (pulsera con Arduino).
+Es un proyecto de la universidad: se presentará en un **foro de proyectos** y su rubrica pide **al menos dos interfaces además de la gráfica**. Dos Mundos usa tres: **gestual** (señas), **virtual** (mundo 3D con audio espacial) y **de voz** (radio hablado y volumen del micrófono como ruido). La pulsera háptica quedó **descartada** el 2026-11-30. El problema que resuelve: la gente oyente no conoce ni lo básico de la LSM; aquí la aprende jugando (por eso el juego trae una **guía de señas**, F1).
 
 Todo el detalle está en `docs/DISENO.md`. **Léelo antes de empezar.**
 
@@ -37,7 +37,6 @@ Todo el detalle está en `docs/DISENO.md`. **Léelo antes de empezar.**
 | Voz | Radio: **clips grabados** en `public/radio/` (generados una vez con Gemini TTS, `tools/generar-voces.mjs`; la clave va en `.env.local`, nunca en el repo), con `speechSynthesis` de respaldo. Reconocimiento (fase 2): Web Speech API para prototipo; **Vosk** con gramática cerrada para el foro (sin internet) |
 | Ruido | Volumen del micrófono (RMS en dBFS) contra un ruido base calibrado al inicio |
 | Red | **Una PC** (pantalla y teclado divididos) o **dos PC**: un relevo WebSocket dentro del servidor de Vite (`tools/relevo.ts`), por HTTPS con `npm run red`; la PC de Oído simula el juego y le manda el estado a Vista |
-| Háptica | Arduino + 2 motores de vibración, conectado por **Web Serial** (Chrome) a la PC de Oído. Fase 2 |
 | Pruebas | Windows, Chrome. Audífonos de diadema obligatorios para probar el audio 3D |
 
 **Arquitectura obligatoria desde el día uno:** separar en código el **cliente de Vista**, el **cliente de Oído** y la **simulación** (mundo, monstruo, puertas, ruido), comunicados por un **bus de mensajes** con una interfaz única. En el MVP el bus es local (en memoria); en la fase 2 se cambia por WebSocket **sin tocar la lógica del juego**.
@@ -96,7 +95,8 @@ Cópialo a este proyecto (`src/lsm/` + `public/mediapipe/hand_landmarker.task` +
 | · Hito 6: partida completa | 🔨 | Jugado en dos PC el 2026-11-23 sin poder ganar; reglas corregidas el 2026-11-24 (tablero, WASD, monstruo). Falta volver a jugarlo, tutorial guiado y punto de control |
 | Dos PC en red | ✅ 2026-11-23 | `npm run red`; `docs/CONTRATOS.md` §7. **Probado con dos PC reales por hotspot** y aprobado por la profesora. La red de la escuela aísla los equipos: usar hotspot |
 | Fase 2: ecolocalización, transcripción, Vosk | ⬜ | |
-| Pulsera háptica (Arduino) | ⬜ | El equipo tiene un Arduino; plan en `docs/DISENO.md` §8 |
+| Pulsera háptica (Arduino) | ❌ Descartada (2026-11-30) | Decisión del equipo; queda como trabajo futuro en el reporte |
+| Guía de señas y avisos de usabilidad | ✅ 2026-11-30 | `src/guia/` (F1), avisos de radio y puertas, Esc cancela. 202 pruebas. Visto en el navegador con teclado; **falta probar la práctica con cámara real** |
 | Pulido para el foro | ⬜ | |
 
 Estados: ⬜ pendiente · 🔨 en curso · ✅ hecho.

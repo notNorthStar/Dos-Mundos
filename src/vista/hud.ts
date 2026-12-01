@@ -11,6 +11,9 @@ export interface Hud {
   actualizar(estado: EstadoJuego): void;
   /** Resalta un instante el renglón de la puerta (llegó `sim/puerta`). */
   destellarPuerta(): void;
+  /** Muestra un rato en el renglón de la puerta por qué no se pudo (llegó `sim/puertaRechazada`). */
+  avisarPuerta(texto: string, ms: number): void;
+  destruir(): void;
 }
 
 const NOMBRE_ZONA: Record<ZonaRuido, string> = {
@@ -24,6 +27,7 @@ function nombreTecla(code: string): string {
   if (code.startsWith('Key')) return code.slice(3);
   if (code.startsWith('Digit')) return code.slice(5);
   if (code === 'Backspace') return 'Retroceso';
+  if (code === 'Escape') return 'Esc';
   return code;
 }
 
@@ -73,7 +77,7 @@ export function crearHud(mapa: Mapa): Hud {
     'div',
     'dmv-fila dmv-tenue',
     `${primera}–${ultima} cámara · ${nombreTecla(T.puerta)} puerta · ${nombreTecla(T.detector)} señas · ` +
-      `${nombreTecla(T.enviar)} enviar · ${nombreTecla(T.borrar)} borra`,
+      `${nombreTecla(T.enviar)} envía · ${nombreTecla(T.borrar)} borra · ${nombreTecla(T.cancelar)} cancela`,
   );
 
   raiz.append(ruido, sinRuido, objetos, puerta, teclas);
@@ -86,8 +90,13 @@ export function crearHud(mapa: Mapa): Hud {
   let tieneLlave: boolean | null = null;
   let textoPuerta = '';
   let clasePuerta = '';
+  /** Aviso de puerta rechazada: mientras dura, tapa el texto normal del renglón. */
+  let avisoPuerta = false;
+  let temporizador = 0;
+  let ultimoEstado: EstadoJuego | null = null;
 
   const actualizar = (estado: EstadoJuego): void => {
+    ultimoEstado = estado;
     const medidor = estado.inventario.decibelimetro === true;
     if (medidor !== hayMedidor) {
       hayMedidor = medidor;
@@ -137,6 +146,7 @@ export function crearHud(mapa: Mapa): Hud {
       texto = `[${nombreTecla(T.puerta)}] ${def.nombre.toUpperCase()}: ${abierta ? 'ABIERTA' : 'CERRADA'}`;
       clase = abierta ? 'dmv-abierta' : 'dmv-cerrada';
     }
+    if (avisoPuerta) return;
     if (texto !== textoPuerta) {
       textoPuerta = texto;
       puerta.textContent = texto;
@@ -154,5 +164,23 @@ export function crearHud(mapa: Mapa): Hud {
     puerta.classList.add('dmv-destello');
   };
 
-  return { raiz, actualizar, destellarPuerta };
+  const avisarPuerta = (texto: string, ms: number): void => {
+    avisoPuerta = true;
+    textoPuerta = '';
+    clasePuerta = '';
+    puerta.textContent = texto;
+    puerta.className = 'dmv-fila dmv-puerta dmv-rechazo';
+    destellarPuerta();
+    window.clearTimeout(temporizador);
+    temporizador = window.setTimeout(() => {
+      avisoPuerta = false;
+      if (ultimoEstado) actualizar(ultimoEstado);
+    }, ms);
+  };
+
+  const destruir = (): void => {
+    window.clearTimeout(temporizador);
+  };
+
+  return { raiz, actualizar, destellarPuerta, avisarPuerta, destruir };
 }

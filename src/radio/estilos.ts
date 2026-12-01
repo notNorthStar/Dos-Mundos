@@ -60,11 +60,24 @@ export const ESTILOS_RADIO = `
 .radio-vacio { color: var(--radio-verde-tenue); }
 .radio-frase { color: #d8ffe2; min-height: 15px; overflow: hidden; text-overflow: ellipsis; }
 .radio-pista { color: var(--radio-ambar); min-height: 15px; }
+.radio-pendiente:empty { display: none; }
+.radio-pendiente {
+  border: 1px dashed var(--radio-verde); padding: 1px 5px; white-space: nowrap; color: var(--radio-verde);
+  background-image: linear-gradient(rgba(51, 255, 102, 0.28), rgba(51, 255, 102, 0.28));
+  background-repeat: no-repeat; background-size: 0% 100%;
+}
+.radio-pendiente-no { border-color: var(--radio-ambar); color: var(--radio-ambar); background-image: none; }
 .radio-aviso { min-height: 0; font-weight: bold; }
 .radio-aviso-enviado { color: var(--radio-verde); }
+.radio-aviso-escuchado { color: #d8ffe2; }
+.radio-aviso-cancelado { color: var(--radio-ambar); }
 .radio-aviso-emergencia { color: var(--radio-rojo); }
 .radio-historial { margin-top: auto; color: var(--radio-verde-tenue); font-size: 11px; overflow: hidden; }
-.radio-hist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.radio-historial-titulo { font-size: 10px; letter-spacing: 1px; opacity: 0.8; }
+.radio-hist { display: flex; gap: 6px; white-space: nowrap; overflow: hidden; }
+.radio-hist-texto { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.radio-hist-estado { flex: 0 0 auto; }
+.radio-hist-escuchado .radio-hist-estado { color: var(--radio-verde); }
 .radio-hist-emergencia { color: #b03030; }
 
 .radio-chuleta {
@@ -76,8 +89,10 @@ export const ESTILOS_RADIO = `
 .radio-deshabilitada { opacity: 0.35; text-decoration: line-through; }
 
 .radio-pie {
-  flex: 0 0 auto; display: flex; justify-content: space-between; gap: 10px; font-size: 10px;
-  color: var(--radio-verde-tenue); white-space: nowrap; overflow: hidden;
+  flex: 0 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; font-size: 10px;
+  color: var(--radio-verde-tenue); overflow: hidden;
 }
-.radio-pie-privacidad { overflow: hidden; text-overflow: ellipsis; }
+/* Las teclas siempre a la vista (más brillantes); si no caben en una línea, se parten. */
+.radio-pie-teclas { color: var(--radio-verde); white-space: normal; }
+.radio-pie-privacidad { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 `;

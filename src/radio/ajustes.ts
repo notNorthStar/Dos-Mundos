@@ -17,8 +17,10 @@ export const AJUSTES_RADIO = {
   msEsperaNumero: 4000,
   /** Enfriamiento de la seña de emergencia S para no mandarla en ráfaga [PROPUESTA]. */
   msEnfriamientoEmergencia: 3000,
-  /** Cuánto se ve el aviso "ENVIADO" tras mandar un mensaje. */
-  msAvisoEnviado: 1600,
+  /** Cuánto se ve el aviso «Mensaje enviado» (o «cancelado») tras mandar o cancelar un mensaje. */
+  msAvisoEnviado: 2500,
+  /** Cuánto se ve el aviso «Oído lo escuchó» cuando su radio termina de decir el mensaje. */
+  msAvisoEscuchado: 3000,
   /** Cuánto se ve la pista "¿Quisiste R? Tecla R" al leer una U. */
   msPistaU: 2500,
   /** Mensajes recientes que se muestran en el historial. */

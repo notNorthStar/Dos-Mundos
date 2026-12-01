@@ -14,6 +14,7 @@ import { CONFIG } from './config';
 import { ALA_ESTE } from './data/alaEste';
 import { LsmEngine } from './lsm';
 import muestras from './lsm/data/samples.json';
+import { crearGuia } from './guia';
 import { crearClienteOido } from './oido';
 import { crearPanelRadio } from './radio';
 import { crearVozSintetica } from './radio/voz';
@@ -35,6 +36,8 @@ const $ = <T extends HTMLElement>(id: string): T => {
 const inicio = $('inicio');
 const aviso = $('aviso');
 const fin = $('fin');
+/** Guía de señas de LSM: se abre desde el inicio y, en el juego, con F1 (solo Vista o una PC). */
+const guia = crearGuia();
 
 /** Dos avisos independientes: el de dispositivos (pasajero) y el de la conexión (mientras dure). */
 const avisos = { dispositivos: '', red: '' };
@@ -98,6 +101,9 @@ async function arrancar(modo: Modo, conDispositivos: boolean): Promise<void> {
 
   const juegaOido = modo !== 'vista';
   const juegaVista = modo !== 'oido';
+  // La PC de Oído (ojos vendados) no usa la guía; si quedó abierta desde el inicio, se cierra.
+  guia.teclaActiva = juegaVista;
+  if (!juegaVista) guia.cerrar();
   const sistemas: Sistema[] = [];
   let microfono: Microfono | null = null;
   let lsm: LsmEngine | null = null;
@@ -118,6 +124,8 @@ async function arrancar(modo: Modo, conDispositivos: boolean): Promise<void> {
     // Sin cámara se juega igual: el panel del radio acepta el teclado (AGENTS.md §5).
     lsm = conDispositivos ? new LsmEngine({ samples: muestras.samples }) : null;
     sistemas.push(vista, crearPanelRadio(bus, vista.panelRadio, lsm));
+    guia.conectarLsm(lsm);
+    guia.ponerLetrero($('vista'));
     // En dos PC, Vista también oye el edificio (monstruo, pasos, latidos) por la bocina de su caseta.
     if (!juegaOido) {
       const ctx = new AudioContext();
@@ -201,8 +209,8 @@ async function arrancar(modo: Modo, conDispositivos: boolean): Promise<void> {
 // ───────────────────────── Pantalla de inicio ─────────────────────────
 const NOTAS: Record<Modo, string> = {
   solo: 'Las dos personas en esta PC: Oído a la izquierda, Vista a la derecha.',
-  oido: 'Esta PC es la de Oído: audífonos, micrófono, flechas y mouse. Aquí corre el juego.',
-  vista: 'Esta PC es la de Vista: cámaras, puertas y señas frente a la cámara. Sin audífonos.',
+  oido: 'Esta PC es la de Oído: audífonos con micrófono; WASD o flechas para moverse y el mouse para girar la cabeza. Aquí corre el juego.',
+  vista: 'Esta PC es la de Vista: cámaras, puertas y señas frente a la cámara. Con audífonos.',
 };
 const pedido = new URLSearchParams(location.search).get('rol');
 let modo: Modo = pedido === 'oido' || pedido === 'vista' ? pedido : 'solo';
@@ -218,3 +226,16 @@ elegirModo(modo);
 
 $('btn-inicio').addEventListener('click', () => void arrancar(modo, true));
 $('btn-teclado').addEventListener('click', () => void arrancar(modo, false));
+$('btn-guia').addEventListener('click', (e) => {
+  (e.currentTarget as HTMLElement).blur();
+  guia.abrir();
+});
+
+// Parámetros para capturas automáticas: ?auto=solo|oido|vista arranca sin dispositivos; ?guia=1 abre la guía.
+const params = new URLSearchParams(location.search);
+const auto = params.get('auto');
+if (auto === 'solo' || auto === 'oido' || auto === 'vista') {
+  elegirModo(auto);
+  void arrancar(auto, false);
+}
+if (params.get('guia') === '1') guia.abrir();

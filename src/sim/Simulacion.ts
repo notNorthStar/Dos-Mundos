@@ -238,12 +238,15 @@ export class Simulacion {
   /**
    * Abre o cierra la puerta de la cámara activa. Cerrar es un portazo (ruido); abrir no.
    * No se puede cerrar con Oído o el monstruo en la casilla de la puerta (o entrando a ella):
-   * la orden se ignora sin anunciar nada.
+   * la puerta no cambia y se anuncia `sim/puertaRechazada` con el motivo (para el aviso de Vista).
    */
   private alternarPuerta(): void {
     if (!this.jugando) return;
     const puerta = puertaDeCamara(this.mapa, this.camaraActiva);
-    if (!puerta) return;
+    if (!puerta) {
+      this.emitir('sim/puertaRechazada', { id: null, motivo: 'sinPuerta' });
+      return;
+    }
     const centro = centroDe(puerta.casilla);
 
     if (!this.puertas[puerta.id]) {
@@ -257,7 +260,14 @@ export class Simulacion {
     const oidoEnMedio =
       circuloTocaCasilla(this.oido.pos, radio, puerta.casilla) ||
       (destino !== null && circuloTocaCasilla(destino, radio, puerta.casilla));
-    if (oidoEnMedio || this.monstruo.ocupa(puerta.casilla)) return;
+    if (oidoEnMedio) {
+      this.emitir('sim/puertaRechazada', { id: puerta.id, motivo: 'oidoEnMedio' });
+      return;
+    }
+    if (this.monstruo.ocupa(puerta.casilla)) {
+      this.emitir('sim/puertaRechazada', { id: puerta.id, motivo: 'obstruida' });
+      return;
+    }
 
     this.puertas[puerta.id] = false;
     this.ruido.sumar(this.config.ruido.porPortazo);

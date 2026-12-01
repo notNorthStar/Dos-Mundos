@@ -17,6 +17,7 @@ import { AJUSTES_VISTA as A } from './ajustes';
 import { ESTILOS_VISTA } from './estilos';
 import { crearRecuadro, type Recuadro } from './filtroVhs';
 import { crearHud } from './hud';
+import { textoPuertaRechazada } from './avisoPuerta';
 import { crearMapa2D } from './mapa2d';
 
 export interface ClienteVista extends Sistema {
@@ -222,6 +223,10 @@ export function crearClienteVista(bus: Bus, contenedor: HTMLElement, mapa: Mapa)
       hud.destellarPuerta();
       sucio = true;
     }),
+    // La tecla de puerta no pudo hacer nada: se dice por qué en el renglón de la puerta.
+    bus.escuchar('sim/puertaRechazada', (r) => {
+      hud.avisarPuerta(textoPuertaRechazada(mapa, estado.camaraActiva, r), A.msAvisoPuerta);
+    }),
     bus.escuchar('sim/objeto', (o) => {
       estado.inventario[o.id] = true;
       sucio = true;
@@ -353,6 +358,7 @@ export function crearClienteVista(bus: Bus, contenedor: HTMLElement, mapa: Mapa)
     bajas.length = 0;
     observador.disconnect();
     window.removeEventListener('keydown', alBajarTecla);
+    hud.destruir();
     mundo.destruir();
     mapa2d.destruir();
     rtPrincipal.dispose();

@@ -37,7 +37,7 @@ En los documentos, **Jugador1** y **Jugador2** son las personas reales; **Vista*
 | **De voz, salida**: el radio habla con Oído | Oído | Recibir las instrucciones de Vista | MVP |
 | **De voz, entrada**: volumen del micrófono = ruido para el monstruo | Los dos | Mecánica central de sigilo | MVP |
 | **De voz, reconocimiento**: Oído habla al radio y a Vista le llega transcrito | Oído → Vista | Que Oído pueda preguntar ("¿dónde está la llave?") cuando juegan en dos PC | Fase 2 |
-| **Háptica**: pulsera con Arduino | Oído | Dirección, cercanía del monstruo, choques | Fase 2 |
+| ~~**Háptica**: pulsera con Arduino~~ | Oído | Dirección, cercanía del monstruo, choques | **Descartada** (2026-11-30) |
 | Gráfica | Vista | Cámaras, mensajes, puertas, medidor de ruido | MVP |
 
 ## 4. El radio: cómo se comunica Vista
@@ -81,7 +81,7 @@ Letras de LSM con significado en inglés y en español (en pantalla se ven los d
 - Al inicio, **5 segundos de silencio** para medir el ruido base del cuarto real.
 - Se mide el volumen del micrófono (RMS en dBFS) contra esa base. En pantalla puede decir "dB", aunque no son decibeles reales.
 - Tres zonas: **silencio**, **cuidado** y **peligro**. Umbrales en configuración.
-- **Vista** lo ve como barra en su HUD. **Oído** lo oye: un **latido** que se acelera con el ruido (y con el monstruo cerca). En la fase 2, la pulsera también late.
+- **Vista** lo ve como barra en su HUD. **Oído** lo oye: un **latido** que se acelera con el ruido (y con el monstruo cerca).
 - En la historia, el decibelímetro se encuentra al principio, en el tutorial.
 
 **Fuentes de ruido:**
@@ -127,7 +127,7 @@ La pantalla de inicio ofrece dos modos: **Empezar** (pide cámara y micrófono y
 - **Solo el micrófono de Oído cuenta como ruido.** La PC de Vista usa la cámara, no el micrófono, y no reproduce audio.
 - La partida empieza cuando están las dos PC; si una se desconecta, la otra lo avisa y se reconecta sola.
 - **PC de Vista:** teclado completo para ella (`Enter` para enviar, como pidió el equipo). Cámara web enfrente.
-- **PC de Oído:** WASD o flechas, mouse y la pulsera por USB.
+- **PC de Oído:** WASD o flechas y mouse.
 - **Las dos PC reproducen audio.** Vista oye lo mismo que Oído (monstruo, pasos, latidos), con sonido de bocina de monitor y sin la voz del radio. **Vista también usa audífonos**: con bocinas, el micrófono de Oído las captaría como ruido.
 - Se comunican por un servidor WebSocket en la red local. La PC de Oído simula el mundo; la de Vista recibe el estado unas 15 veces por segundo y manda los mensajes de radio y las órdenes de puertas.
 
@@ -144,7 +144,9 @@ Oído no la ve, pero el público sí.
 - **MVP:** casi negra, con la vista en primera persona en tinieblas. **No debe mostrar al monstruo**: en la versión de una PC, Vista ve esta mitad y se rompería el juego.
 - **Fase 2, ecolocalización:** cada sonido revela un instante las formas que toca, como ondas. Los pasos dibujan el piso y un golpe dibuja la pared. La silueta del monstruo solo aparece cuando la pantalla de Oído está en otra PC.
 
-## 8. Pulsera háptica (fase 2)
+## 8. Pulsera háptica (descartada el 2026-11-30)
+
+> El equipo descartó la pulsera. Esta sección se conserva solo como referencia de trabajo futuro.
 
 - **Hardware:** Arduino (el equipo ya tiene uno), 2 motores de vibración tipo moneda (lado izquierdo y derecho de la muñeca o dos pulseras), un transistor NPN por motor (2N2222 o similar) con diodo de protección y resistencia de base. Fuente: USB.
 - **Conexión:** USB a la PC de Oído, con **Web Serial** desde Chrome. Protocolo de texto simple, por ejemplo `L200\n` (izquierda, 200 ms), `R200\n` y `H<bpm>\n` (latido).
@@ -170,7 +172,6 @@ Oído no la ve, pero el público sí.
 
 **No entra (fase 2):**
 - Dos PC en red.
-- Pulsera háptica.
 - Ecolocalización.
 - Transcripción de lo que dice Oído.
 - Vosk.
@@ -230,7 +231,7 @@ Oído no la ve, pero el público sí.
 - **Vista** mira, traduce el mapa a señas y controla las puertas.
 
 ## 11. Fases posteriores
-- Fase 2: dos PC, pulsera, ecolocalización, transcripción, Vosk, seña U con escaleras.
+- Fase 2: dos PC, ecolocalización, transcripción, Vosk, seña U con escaleras.
 - Más niveles: sótano con agua (pasos que chapotean), elevador, segundo monstruo.
 - **Cambio de roles** entre niveles: Jugador1 y Jugador2 se intercambian.
 - Variante: el monstruo puede subir a la caseta si el cuarto real hace demasiado ruido.

@@ -69,6 +69,9 @@ export const AJUSTES_VISTA = {
     inicioSeg: 3 * 3600 + 14 * 60,
   },
 
+  /** Cuánto se ve el aviso «no se puede cerrar…» en el renglón de la puerta. */
+  msAvisoPuerta: 2500,
+
   textoGanaron: 'Ala este superada',
   textoPerdieron: 'Inténtenlo de nuevo',
 } as const;

@@ -21,6 +21,7 @@ const HECHOS: TipoMensaje[] = [
   'sim/choque',
   'sim/puerta',
   'sim/puertaBloqueada',
+  'sim/puertaRechazada',
   'sim/objeto',
   'sim/nadaQueAgarrar',
   'sim/monstruoPaso',

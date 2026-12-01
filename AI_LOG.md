@@ -35,6 +35,11 @@
 **Qué resultó:** movimiento por casillas con cabeza independiente, WASD y monstruo que merodea con regla de esconderse (`src/sim/`, `src/oido/`, subagente Fable 5.2); voz del monstruo rehecha, reproductor de clips y audio de monitor para Vista (`src/audio/`, `src/radio/vozGrabada.ts`, subagente Opus 5.5); 23 clips de voz en español generados con Gemini TTS (`gemini-3.8-flash-lite-tts`, voz Algenib) en `public/radio/` con `tools/generar-voces.mjs`; integración y tecla F4 para recalibrar el micrófono. 182 pruebas en verde. Nadie ha oído todavía el resultado.
 **Qué decidió o modificó el equipo:** giros de 90° (no 45°); esconderse quieto y en silencio; Vista oye lo mismo que Oído; voz seria y tensa. La clave de la API la dio el equipo y se guarda fuera del repositorio.
 
+## 2026-11-30 · Claude Code (Fable 5.2 en la sesión principal; subagentes Opus y Sonnet) · Guía de señas, avisos de estado y entrega
+**Qué se pidió:** revisar el juego contra la descripción y la rúbrica del proyecto final; añadir una sección que enseñe las señas (en la feria la gente se perdía por no saber hacerlas), arreglar inconsistencias y preparar reporte y presentación.
+**Qué resultó:** guía de señas dentro del juego (`src/guia/`, F1 y botón en el inicio, manos dibujadas por código a partir de `letters.json`, práctica con cámara); avisos para Vista («mensaje enviado», «Oído lo escuchó», motivo cuando la puerta no cierra), cancelar mensaje con Esc e historial del radio; textos de inicio corregidos. 202 pruebas en verde. Las descripciones de las señas salen de las formas del detector: ninguna fuente oficial pudo verificarse automáticamente (`docs/FUENTES_SENAS.md`). Reporte y presentación generados fuera del repositorio (`entrega/`).
+**Qué decidió o modificó el equipo:** la pulsera háptica queda descartada; el problema que resuelve el proyecto es que la gente no conoce lo básico de la LSM y aquí la aprende jugando.
+
 <!-- Plantilla:
 ## AAAA-MM-DD · <herramienta>
 **Qué se pidió:**

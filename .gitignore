@@ -5,3 +5,4 @@ public/mediapipe/wasm/
 .DS_Store
 .env
 .env.*
+entrega/

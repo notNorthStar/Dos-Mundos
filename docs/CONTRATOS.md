@@ -41,7 +41,7 @@ En Three.js, la cámara de Oído usa `rotation.y = −rumbo` (en radianes).
 
 ## 3. Mensajes del bus
 
-El prefijo dice quién emite. **Solo la simulación emite `sim/*`.**
+El prefijo dice quién emite. **Solo la simulación emite `sim/*`**; `audio/*` lo emite el audio de Oído.
 
 ### Órdenes hacia la simulación
 | Mensaje | Emite | Datos | Qué pasa |
@@ -51,8 +51,13 @@ El prefijo dice quién emite. **Solo la simulación emite `sim/*`.**
 | `oido/girarFino` | Cliente Oído | `grados` | El mouse gira solo la cabeza, nunca el cuerpo |
 | `oido/interactuar` | Cliente Oído | — | Agarra el objeto al alcance o usa la puerta de enfrente |
 | `vista/camara` | Cliente Vista | `numero` (1–5) | Cambia la cámara activa |
-| `vista/puerta` | Cliente Vista | — | Abre o cierra la puerta de la cámara activa. Cerrar es un portazo (ruido) |
+| `vista/puerta` | Cliente Vista | — | Abre o cierra la puerta de la cámara activa. Cerrar es un portazo (ruido). Si no se puede, la simulación responde `sim/puertaRechazada` |
 | `radio/mensaje` | Panel del radio | `fichas`, `texto`, `emergencia` | La simulación no lo usa; el audio de Oído lo dice por el radio |
+
+### Hechos del audio de Oído
+| Mensaje | Cuándo | Lo usan |
+|---|---|---|
+| `audio/radioDicho` | El radio de Oído terminó de decir completo un mensaje de Vista (`{ texto, emergencia }`, los mismos de `radio/mensaje`). No se emite si una emergencia lo cortó, ni desde el monitor de Vista (sin voz). Lo emite `ColaRadio` (`src/audio/radio.ts`) si recibe el bus | Panel del radio («Oído lo escuchó» e historial) |
 | `ruido/microfono` | Micrófono | `nivel` 0–1 | Se combina con el ruido del juego |
 | `juego/iniciar` · `juego/reiniciar` | `main.ts` | — | Empieza o reinicia la partida |
 
@@ -63,6 +68,7 @@ El prefijo dice quién emite. **Solo la simulación emite `sim/*`.**
 | `sim/paso` | Oído terminó un paso | Audio (pisada según la superficie) |
 | `sim/choque` | Oído topó con pared o puerta cerrada | Audio (golpe) |
 | `sim/puerta` | Una puerta cambió | Audio (rechinido o portazo), Vista (HUD) |
+| `sim/puertaRechazada` | `vista/puerta` no pudo hacer nada (solo jugando). Datos: `{ id, motivo }`, con `id: string \| null` y `motivo`: `oidoEnMedio`, `obstruida` (el monstruo está en la puerta; Vista dice «algo la bloquea») o `sinPuerta` (`id` null si la cámara no tiene puerta controlable) | Vista (aviso del motivo en el HUD) |
 | `sim/puertaBloqueada` | Oído probó la salida sin llave | Audio |
 | `sim/objeto` | Oído agarró algo | Audio, Vista (HUD) |
 | `sim/nadaQueAgarrar` | Clic sin nada al alcance | Audio |
@@ -104,7 +110,7 @@ Reglas de las interfaces:
 - **Sin micrófono**, `iniciar()` devuelve `false` sin fallar y el módulo manda `nivelSimulado` (0 si nadie lo toca). La integración lo conecta a las teclas de ruido simulado (`CONFIG.teclas.general`). El ruido del juego sigue funcionando.
 - **`crearClienteVista` devuelve además `panelRadio`** (el `<div id="panel-radio">`), donde la integración monta el panel del radio.
 - **Un solo panel de radio por `LsmEngine`**: el panel mueve el `<video>` de la cámara a su propio contenedor.
-- **Teclado:** cada cliente escucha solo sus teclas de `CONFIG.teclas`. Con el detector de señas abierto, el panel del radio captura las letras y los números (los números dejan de cambiar de cámara).
+- **Teclado:** cada cliente escucha solo sus teclas de `CONFIG.teclas`. Con el detector de señas abierto, el panel del radio captura las letras y los números (los números dejan de cambiar de cámara). Con mensaje en construcción: Retroceso borra la última ficha, Esc (`CONFIG.teclas.vista.cancelar`) cancela el mensaje y Enter lo envía; sin fichas, Esc queda libre (no actúa si `document.body.dataset.guiaAbierta === '1'` o si otro ya hizo `preventDefault`).
 
 ## 5. Reglas de la simulación que los clientes pueden dar por hechas
 
@@ -137,7 +143,7 @@ Nunca dos escritores sobre el mismo archivo. Si necesitas algo de otro dueño, p
 
 | Rol | Corre | Envía por la red | Se queda en su PC |
 |---|---|---|---|
-| `oido` | Simulación, cliente de Oído, audio, micrófono | `sim/*`, `juego/*` | `oido/*`, `ruido/*` |
+| `oido` | Simulación, cliente de Oído, audio, micrófono | `sim/*`, `audio/*`, `juego/*` | `oido/*`, `ruido/*` |
 | `vista` | Cliente de Vista, panel del radio, LSM | `vista/*`, `radio/*`, `juego/*` | — |
 
 - **Tramas** (JSON de texto): del navegador `{c:'hola', rol}` y `{c:'msg', tipo, datos}`; del relevo `{c:'presentes', roles}` y `{c:'msg', tipo, datos}`.

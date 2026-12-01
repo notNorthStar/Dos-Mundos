@@ -128,7 +128,10 @@ export const CONFIG = {
     vista: {
       camaras: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'],
       detector: 'Tab',
+      /** Borra la última ficha del mensaje en construcción. */
       borrar: 'Backspace',
+      /** Cancela el mensaje completo antes de enviarlo (solo si hay fichas; si no, la tecla queda libre). */
+      cancelar: 'Escape',
       enviar: 'Enter',
       puerta: 'KeyP',
     },

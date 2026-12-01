@@ -50,6 +50,7 @@ describe('puertas de Vista', () => {
     expect(p.sim.estado.puertas['p-cuarto1']).toBe(true);
     expect(p.de('sim/puerta')).toHaveLength(0);
     expect(p.sim.estado.ruido.nivel).toBe(0);
+    expect(p.de('sim/puertaRechazada')).toEqual([{ id: 'p-cuarto1', motivo: 'oidoEnMedio' }]);
   });
 
   it('no se puede cerrar mientras Oído está entrando a la casilla de la puerta', () => {
@@ -59,6 +60,7 @@ describe('puertas de Vista', () => {
     p.avanzar(0.05); // apenas empezó el paso hacia la puerta
     p.puerta(1);
     expect(p.sim.estado.puertas['p-cuarto1']).toBe(true);
+    expect(p.de('sim/puertaRechazada')).toEqual([{ id: 'p-cuarto1', motivo: 'oidoEnMedio' }]);
     p.avanzar(1);
     expect(p.sim.estado.oido.pos.x).toBeCloseTo(5.5);
   });
@@ -71,6 +73,7 @@ describe('puertas de Vista', () => {
     p.puerta(2);
     expect(p.sim.estado.puertas['p-guarida']).toBe(true);
     expect(p.de('sim/puerta')).toHaveLength(0);
+    expect(p.de('sim/puertaRechazada')).toEqual([{ id: 'p-guarida', motivo: 'obstruida' }]);
   });
 
   it('la cámara 5 no controla ninguna puerta y la salida no es controlable', () => {
@@ -78,5 +81,18 @@ describe('puertas de Vista', () => {
     p.puerta(5);
     expect(p.de('sim/puerta')).toHaveLength(0);
     expect(p.sim.estado.puertas['p-salida']).toBe(false);
+    expect(p.de('sim/puertaRechazada')).toEqual([{ id: null, motivo: 'sinPuerta' }]);
+  });
+
+  it('abrir o cerrar con éxito no anuncia rechazo; fuera de la partida no se anuncia nada', () => {
+    const p = crearPartida();
+    p.puerta(1);
+    p.puerta(1);
+    expect(p.de('sim/puerta')).toHaveLength(2);
+    expect(p.de('sim/puertaRechazada')).toHaveLength(0);
+
+    const q = crearPartida({ iniciar: false });
+    q.puerta(5);
+    expect(q.de('sim/puertaRechazada')).toHaveLength(0);
   });
 });

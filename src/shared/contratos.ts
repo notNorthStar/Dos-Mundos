@@ -151,6 +151,7 @@ export interface VozRadio {
 // ───────────────────────── Mensajes del bus ─────────────────────────
 // Prefijo = quién lo emite: oido/ vista/ radio/ ruido/ juego/ son órdenes hacia la simulación;
 // sim/ son hechos que la simulación anuncia. Solo la simulación emite sim/*.
+// audio/ son hechos del audio de Oído (hoy solo `audio/radioDicho`).
 
 export interface Mensajes {
   // — Órdenes de Oído —
@@ -158,8 +159,7 @@ export interface Mensajes {
   'oido/mover': { dir: 'adelante' | 'atras'; corriendo: boolean };
   /** Giro de CONFIG.movimiento.gradosPorGiro. */
   'oido/girar': { sentido: 'izq' | 'der' };
-  /** Giro fino con el mouse, en grados (positivo = derecha). */
-  /** Mouse: gira solo la cabeza (`estado.oido.cabeza`), nunca el cuerpo. */
+  /** Mouse: gira solo la cabeza (`estado.oido.cabeza`), nunca el cuerpo. Grados, positivo = derecha. */
   'oido/girarFino': { grados: number };
   /** Clic izquierdo: agarra el objeto al alcance o usa la puerta de enfrente. */
   'oido/interactuar': Record<string, never>;
@@ -172,6 +172,12 @@ export interface Mensajes {
   // — Radio (Vista → Oído) —
   /** Mensaje confirmado con Enter (o S de emergencia). `texto` es lo que dice la voz. */
   'radio/mensaje': { fichas: Ficha[]; texto: string; emergencia: boolean };
+  /**
+   * El radio de Oído terminó de decir un mensaje completo (no se emite si lo cortó una emergencia
+   * ni si se descartó). Lo emite el audio de Oído (`src/audio/radio.ts`) solo cuando tiene voz;
+   * el monitor de Vista no lo emite. Vista lo usa para mostrar «Oído lo escuchó».
+   */
+  'audio/radioDicho': { texto: string; emergencia: boolean };
 
   // — Ruido —
   /** Nivel del micrófono, 0 a 1 sobre el ruido base. Se manda unas 10 veces por segundo. */
@@ -189,6 +195,12 @@ export interface Mensajes {
   /** Oído topó con una pared o una puerta cerrada. */
   'sim/choque': { pos: Punto; rumbo: number };
   'sim/puerta': { id: string; abierta: boolean; pos: Punto; portazo: boolean };
+  /**
+   * Vista pidió `vista/puerta` y no se pudo (solo durante la partida). `id` es null si la cámara
+   * activa no tiene puerta controlable. Motivos: `oidoEnMedio` (Oído está en la casilla de la puerta
+   * o entrando a ella), `obstruida` (el monstruo está en ella), `sinPuerta`.
+   */
+  'sim/puertaRechazada': { id: string | null; motivo: 'oidoEnMedio' | 'obstruida' | 'sinPuerta' };
   /** Oído intentó abrir la salida sin la llave. */
   'sim/puertaBloqueada': { id: string; pos: Punto };
   'sim/objeto': { id: ObjetoId; pos: Punto };

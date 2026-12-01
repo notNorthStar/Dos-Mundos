@@ -10,8 +10,10 @@
  *  - Si la voz nunca avisa que terminó, un tope de tiempo la da por terminada.
  *  - La mezcla siempre se suelta al vaciarse la cola, al limpiar o si algo falla.
  *  - Sin voz (`null`, PC de Vista en modo monitor): solo chasquido y estática de transmisión.
+ *  - Con `bus` y voz: al terminar de decir completo un mensaje de Vista emite `audio/radioDicho`
+ *    (para el «Oído lo escuchó» de Vista). No se emite si una emergencia lo cortó.
  */
-import type { VozRadio } from '../shared/contratos';
+import type { Bus, VozRadio } from '../shared/contratos';
 import { AJUSTES_AUDIO } from './ajustes';
 import type { Mezcla } from './mezcla';
 import { curvaSaturacion, type Sintesis } from './nucleo';
@@ -36,11 +38,15 @@ export class ColaRadio {
   private destruida = false;
   /** Cadena de transmisión para una voz que suena por WebAudio (null si la voz no trae `salida`). */
   private cadenaVoz: { entrada: AudioNode; nodos: AudioNode[] } | null = null;
+  /** true si una emergencia cortó el mensaje que se estaba diciendo. */
+  private interrumpido = false;
 
   constructor(
     private readonly s: Sintesis,
     private readonly mezcla: Mezcla,
     private readonly voz: VozRadio | null,
+    /** Bus para avisar `audio/radioDicho` (opcional; el monitor de Vista no lo pasa). */
+    private readonly bus: Bus | null = null,
   ) {
     if (voz?.salida) this.cadenaVoz = this.crearCadenaVoz(voz.salida);
   }
@@ -52,6 +58,7 @@ export class ColaRadio {
     if (item.emergencia) {
       this.cola.unshift(item);
       if (this.ocupado) {
+        this.interrumpido = true;
         this.callarVoz();
         this.cortarEsperas();
       }
@@ -176,7 +183,15 @@ export class ColaRadio {
       } catch {
         decir = Promise.resolve();
       }
+      this.interrumpido = false;
       await Promise.race([decir, this.esperar(tope)]);
+      if (item.radio && this.bus && gen === this.generacion && !this.interrumpido && !this.destruida) {
+        try {
+          this.bus.enviar('audio/radioDicho', { texto: item.texto, emergencia: item.emergencia });
+        } catch {
+          // el aviso nunca debe romper el radio
+        }
+      }
     } finally {
       if (item.radio) {
         this.cerrarEstatica();

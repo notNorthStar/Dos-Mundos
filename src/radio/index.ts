@@ -15,14 +15,17 @@ import { AJUSTES_RADIO } from './ajustes';
 import { contarDedos } from './dedos';
 import {
   Compositor,
-  SENAS,
+  SENAS_HABILITADAS,
   VOCABULARIO,
   esNumeroPasos,
   esSena,
   etiquetaFicha,
   fichasATexto,
+  propuestaDeLectura,
   type NumeroPasos,
+  type Propuesta,
 } from './mensaje';
+import { HistorialRadio } from './historial';
 import { Sostenedor } from './sostener';
 import { ESTILOS_RADIO } from './estilos';
 
@@ -32,9 +35,13 @@ export { crearVozSintetica } from './voz';
 
 const AVISO_PRIVACIDAD = 'La cámara se procesa en tu equipo; no se graba ni se envía nada.';
 
-interface EntradaHistorial {
-  texto: string;
-  emergencia: boolean;
+/** 'Backspace' → 'Retroceso', 'KeyP' → 'P'… para rotular las teclas en el panel. */
+function nombreTecla(code: string): string {
+  if (code === 'Backspace') return 'Retroceso';
+  if (code === 'Escape') return 'Esc';
+  if (code.startsWith('Key')) return code.slice(3);
+  if (code.startsWith('Digit')) return code.slice(5);
+  return code;
 }
 
 /** Crea un elemento con clase (prefijo radio-) y, opcionalmente, texto. */
@@ -90,9 +97,9 @@ export function crearPanelRadio(bus: Bus, contenedor: HTMLElement, lsm: LsmEngin
   let emergenciaListaEn = 0;
   let fichaSDeEstaSostenida = false;
   // Avisos
-  let aviso: { texto: string; tipo: 'enviado' | 'emergencia'; hasta: number } | null = null;
+  let aviso: { texto: string; tipo: 'enviado' | 'escuchado' | 'emergencia' | 'cancelado'; hasta: number } | null = null;
   let pista: { texto: string; hasta: number } | null = null;
-  const historial: EntradaHistorial[] = [];
+  const historial = new HistorialRadio(aj.historial);
   let versionFichas = 0;
   let versionDibujada = -1;
   let versionHistorial = 0;
@@ -150,18 +157,23 @@ export function crearPanelRadio(bus: Bus, contenedor: HTMLElement, lsm: LsmEngin
   // Centro: fichas, frase, pista, historial
   const centro = el('div', 'radio-centro');
   const fichasEl = el('div', 'radio-fichas');
+  // Ficha "fantasma": lo que se agregará al sostener la seña actual (o lo que no puede entrar).
+  const pendienteEl = el('span', 'radio-pendiente');
   const fraseEl = el('div', 'radio-frase');
   const pistaEl = el('div', 'radio-pista');
   const avisoEl = el('div', 'radio-aviso');
+  const historialTitulo = el('div', 'radio-historial-titulo', 'ÚLTIMOS MENSAJES');
   const historialEl = el('div', 'radio-historial');
+  historialEl.appendChild(historialTitulo);
+  const historialLista = el('div', 'radio-historial-lista');
+  historialEl.appendChild(historialLista);
   centro.append(fichasEl, fraseEl, pistaEl, avisoEl, historialEl);
 
-  // Chuleta del vocabulario
+  // Chuleta del vocabulario: solo las señas que se pueden usar (la U no aparece como opción).
   const chuleta = el('div', 'radio-chuleta');
-  for (const s of SENAS) {
-    const v = VOCABULARIO[s];
-    const fila = el('div', v.habilitada ? 'radio-chuleta-fila' : 'radio-chuleta-fila radio-deshabilitada');
-    fila.append(el('b', 'radio-chuleta-letra', s), el('span', 'radio-chuleta-texto', v.habilitada ? v.espanol : `${v.espanol} (fase 2)`));
+  for (const s of SENAS_HABILITADAS) {
+    const fila = el('div', 'radio-chuleta-fila');
+    fila.append(el('b', 'radio-chuleta-letra', s), el('span', 'radio-chuleta-texto', VOCABULARIO[s].espanol));
     chuleta.appendChild(fila);
   }
   const filaNum = el('div', 'radio-chuleta-fila');
@@ -171,7 +183,13 @@ export function crearPanelRadio(bus: Bus, contenedor: HTMLElement, lsm: LsmEngin
   cuerpo.append(previa, centro, chuleta);
 
   const pie = el('div', 'radio-pie');
-  const pieTeclas = el('span', 'radio-pie-teclas', 'TAB detector · ⌫ borrar · ENTER enviar · S sostenida: emergencia');
+  const tv = CONFIG.teclas.vista;
+  const pieTeclas = el(
+    'span',
+    'radio-pie-teclas',
+    `${nombreTecla(tv.detector)}: detector · ${nombreTecla(tv.borrar)}: borra la última · ` +
+      `${nombreTecla(tv.cancelar)}: cancela · ${nombreTecla(tv.enviar)}: envía · S sostenida: emergencia`,
+  );
   const piePrivacidad = el('span', 'radio-pie-privacidad', AVISO_PRIVACIDAD);
   pie.append(pieTeclas, piePrivacidad);
 
@@ -203,7 +221,7 @@ export function crearPanelRadio(bus: Bus, contenedor: HTMLElement, lsm: LsmEngin
   /** Agrega una ficha y ajusta el modo número. Devuelve si se agregó. */
   const agregarFicha = (ficha: Ficha, ahora: number): boolean => {
     if (!compositor.agregar(ficha)) {
-      if (compositor.lleno) mostrarPista(`Mensaje lleno (máx. ${cfg.maxFichas} fichas): ENTER o ⌫`);
+      if (compositor.lleno) mostrarPista(`Mensaje lleno (máx. ${cfg.maxFichas} fichas): Enter envía · Retroceso borra · Esc cancela`);
       else if (ficha.tipo === 'numero') mostrarPista('Un número solo va justo después de F o B');
       return false;
     }
@@ -214,8 +232,7 @@ export function crearPanelRadio(bus: Bus, contenedor: HTMLElement, lsm: LsmEngin
   };
 
   const registrarHistorial = (texto: string, emergencia: boolean) => {
-    historial.unshift({ texto, emergencia });
-    historial.length = Math.min(historial.length, aj.historial);
+    historial.registrar(texto, emergencia);
     versionHistorial++;
   };
 
@@ -229,7 +246,7 @@ export function crearPanelRadio(bus: Bus, contenedor: HTMLElement, lsm: LsmEngin
     const texto = fichasATexto(fichas);
     bus.enviar('radio/mensaje', { fichas, texto, emergencia: false });
     registrarHistorial(texto, false);
-    aviso = { texto: `ENVIADO: «${texto}»`, tipo: 'enviado', hasta: ahora + aj.msAvisoEnviado };
+    aviso = { texto: `Mensaje enviado: «${texto}»`, tipo: 'enviado', hasta: ahora + aj.msAvisoEnviado };
     compositor.limpiar();
     versionFichas++;
     salirModoNumero(ahora);
@@ -240,7 +257,7 @@ export function crearPanelRadio(bus: Bus, contenedor: HTMLElement, lsm: LsmEngin
     const texto = fichasATexto(fichas);
     bus.enviar('radio/mensaje', { fichas, texto, emergencia: true });
     registrarHistorial(texto, true);
-    aviso = { texto: `EMERGENCIA: «${texto}»`, tipo: 'emergencia', hasta: ahora + aj.msAvisoEnviado };
+    aviso = { texto: `Emergencia enviada: «${texto}»`, tipo: 'emergencia', hasta: ahora + aj.msAvisoEnviado };
   };
 
   const borrar = () => {
@@ -251,6 +268,23 @@ export function crearPanelRadio(bus: Bus, contenedor: HTMLElement, lsm: LsmEngin
     // Si quedó F o B al final (se borró su número), se puede volver a mostrar el número.
     if (compositor.esperaNumero && abierto && hayCamara()) entrarModoNumero(ahora);
   };
+
+  /** Descarta el mensaje completo sin enviarlo. */
+  const cancelar = () => {
+    const ahora = ahoraMs();
+    if (compositor.vacio) return;
+    compositor.limpiar();
+    versionFichas++;
+    salirModoNumero(ahora);
+    aviso = { texto: 'Mensaje cancelado (no se envió)', tipo: 'cancelado', hasta: ahora + aj.msAvisoEnviado };
+  };
+
+  // El radio de Oído terminó de decir un mensaje: se marca en el historial y se avisa.
+  const dejarDeOir = bus.escuchar('audio/radioDicho', (m) => {
+    if (!historial.marcarEscuchado(m.texto, m.emergencia)) return;
+    versionHistorial++;
+    aviso = { texto: `Oído lo escuchó: «${m.texto}»`, tipo: 'escuchado', hasta: ahoraMs() + aj.msAvisoEscuchado };
+  });
 
   const abrir = (v: boolean) => {
     if (v === abierto) return;
@@ -318,7 +352,7 @@ export function crearPanelRadio(bus: Bus, contenedor: HTMLElement, lsm: LsmEngin
       const confirmada = letras.actualizar(p.letter, ahora, p.stableMs);
       if (confirmada === 'U') {
         // La R y la U se confunden; la U está fuera del MVP. No se convierte sola en R (decisión pendiente).
-        mostrarPista('Leí U (no entra en el MVP). ¿Quisiste R? Tecla R');
+        mostrarPista('Leí U: no es seña del radio. ¿Quisiste R (derecha)? Tecla R');
       } else if (confirmada && esSena(confirmada) && VOCABULARIO[confirmada].habilitada) {
         const ok = agregarFicha({ tipo: 'sena', sena: confirmada }, ahora);
         if (ok && confirmada === 'S') fichaSDeEstaSostenida = true;
@@ -350,6 +384,14 @@ export function crearPanelRadio(bus: Bus, contenedor: HTMLElement, lsm: LsmEngin
       if (!e.repeat) enviar();
       return;
     }
+    // Cancelar solo actúa si hay mensaje en construcción; si no, la tecla queda libre (p. ej. para
+    // cerrar la guía de señas). Si otro ya la usó (guía abierta), tampoco.
+    if (e.code === t.cancelar) {
+      if (compositor.vacio || e.defaultPrevented || document.body.dataset.guiaAbierta === '1') return;
+      e.preventDefault();
+      if (!e.repeat) cancelar();
+      return;
+    }
     // Letras y números solo con el detector abierto (cerrado, los números cambian de cámara y la S no hace nada).
     if (!abierto || e.repeat) return;
     const ahora = ahoraMs();
@@ -363,7 +405,7 @@ export function crearPanelRadio(bus: Bus, contenedor: HTMLElement, lsm: LsmEngin
     if (!s) return;
     e.preventDefault();
     if (!VOCABULARIO[s].habilitada) {
-      mostrarPista('La U (Sube) no entra en el MVP. ¿Quisiste R?');
+      mostrarPista('U no es seña del radio. ¿Quisiste R (derecha)?');
       return;
     }
     agregarFicha({ tipo: 'sena', sena: s }, ahora);
@@ -382,15 +424,52 @@ export function crearPanelRadio(bus: Bus, contenedor: HTMLElement, lsm: LsmEngin
     for (const f of lista) {
       fichasEl.appendChild(el('span', f.tipo === 'numero' ? 'radio-ficha radio-ficha-numero' : 'radio-ficha', etiquetaFicha(f)));
     }
+    fichasEl.appendChild(pendienteEl);
     poner(fraseEl, lista.length ? `» ${fichasATexto(lista)}` : '');
+  };
+
+  /** Muestra ANTES de agregarla la ficha que entrará si se sostiene la seña (o por qué no entra). */
+  let clasePendiente = '';
+  const dibujarPendiente = (camara: boolean) => {
+    let propuesta: Propuesta = null;
+    if (camara && progresoVivo > 0) {
+      propuesta = propuestaDeLectura(
+        compositor.fichas,
+        numeroHasta !== null ? { dedos: conteoVivo } : { letra: letraViva },
+        cfg.maxFichas,
+      );
+    }
+    let texto = '';
+    let clase = 'radio-pendiente';
+    if (propuesta?.ficha) {
+      texto = `+ ${etiquetaFicha(propuesta.ficha)} · sostén…`;
+      clase += ' radio-pendiente-ok';
+    } else if (propuesta?.rechazo) {
+      texto = `✕ ${propuesta.rechazo}`;
+      clase += ' radio-pendiente-no';
+    }
+    poner(pendienteEl, texto);
+    if (clase !== clasePendiente) {
+      pendienteEl.className = clase;
+      clasePendiente = clase;
+    }
+    pendienteEl.style.backgroundSize = `${Math.round(progresoVivo * 100)}% 100%`;
   };
 
   const dibujarHistorial = () => {
     if (historialDibujado === versionHistorial) return;
     historialDibujado = versionHistorial;
-    historialEl.replaceChildren();
-    for (const h of historial) {
-      historialEl.appendChild(el('div', h.emergencia ? 'radio-hist radio-hist-emergencia' : 'radio-hist', `${h.emergencia ? '!' : '›'} ${h.texto}`));
+    historialLista.replaceChildren();
+    const entradas = historial.entradas;
+    historialTitulo.style.display = entradas.length ? '' : 'none';
+    for (const h of entradas) {
+      const clase = `radio-hist${h.emergencia ? ' radio-hist-emergencia' : ''}${h.escuchado ? ' radio-hist-escuchado' : ''}`;
+      const fila = el('div', clase);
+      fila.append(
+        el('span', 'radio-hist-texto', `${h.emergencia ? '! ' : ''}${h.texto}`),
+        el('span', 'radio-hist-estado', h.escuchado ? '✓ Oído lo escuchó' : '· enviado'),
+      );
+      historialLista.appendChild(fila);
     }
   };
 
@@ -454,6 +533,7 @@ export function crearPanelRadio(bus: Bus, contenedor: HTMLElement, lsm: LsmEngin
     }
     poner(previaLectura, lectura);
     previaBarraRelleno.style.width = `${Math.round((camara ? progresoVivo : 0) * 100)}%`;
+    dibujarPendiente(camara);
   };
 
   // Estado inicial
@@ -476,6 +556,7 @@ export function crearPanelRadio(bus: Bus, contenedor: HTMLElement, lsm: LsmEngin
     },
     destruir(): void {
       window.removeEventListener('keydown', alPresionar);
+      dejarDeOir();
       lsm?.setMode('off');
       abierto = false;
       marcarAbierto(false);

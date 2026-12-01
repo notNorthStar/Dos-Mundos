@@ -79,7 +79,7 @@ export function crearAudio(
   const s = new Sintesis(ctx);
   const mezcla = crearMezcla(ctx, { monitor });
   // En el monitor de Vista el radio no habla: solo se oye que la transmisión salió.
-  const radio = new ColaRadio(s, mezcla, monitor ? null : voz);
+  const radio = new ColaRadio(s, mezcla, monitor ? null : voz, monitor ? null : bus);
 
   let estado: EstadoJuego | null = null;
   let faseAnterior: Fase | null = null;

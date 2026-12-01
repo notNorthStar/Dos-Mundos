@@ -152,6 +152,34 @@ export function puedeAgregar(fichas: readonly Ficha[], ficha: Ficha, max: number
   return esNumeroPasos(ficha.valor) && aceptaNumeroDespues(fichas);
 }
 
+/**
+ * Qué pasaría si se confirma la lectura actual del detector (para mostrarlo ANTES de agregarla):
+ *  - `{ ficha }`: esa ficha se agregará al sostener la seña (o los dedos);
+ *  - `{ rechazo }`: la lectura no puede entrar y por qué (U fuera del MVP, número sin F/B, mensaje lleno);
+ *  - `null`: no hay lectura o no es una seña del radio (no se agrega nada).
+ */
+export type Propuesta = { ficha: Ficha; rechazo?: undefined } | { ficha?: undefined; rechazo: string } | null;
+
+export function propuestaDeLectura(
+  fichas: readonly Ficha[],
+  lectura: { letra: string | null } | { dedos: number | null },
+  max: number = CONFIG.radio.maxFichas,
+): Propuesta {
+  let ficha: Ficha;
+  if ('dedos' in lectura) {
+    if (lectura.dedos === null || !esNumeroPasos(lectura.dedos)) return null;
+    ficha = { tipo: 'numero', valor: lectura.dedos };
+  } else {
+    const letra = lectura.letra;
+    if (!letra || !esSena(letra)) return null;
+    if (!VOCABULARIO[letra].habilitada) return { rechazo: `${letra} no es seña del radio · ¿quisiste R? Tecla R` };
+    ficha = { tipo: 'sena', sena: letra };
+  }
+  if (fichas.length >= max) return { rechazo: `Mensaje lleno (máx. ${max})` };
+  if (!puedeAgregar(fichas, ficha, max)) return { rechazo: 'Un número solo va justo después de F o B' };
+  return { ficha };
+}
+
 /** Mensaje en construcción (sin DOM). */
 export class Compositor {
   private lista: Ficha[] = [];

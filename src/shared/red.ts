@@ -21,8 +21,9 @@ export type TramaServidor =
   | { c: 'msg'; tipo: string; datos: unknown };
 
 const PREFIJOS: Record<Rol, readonly string[]> = {
-  // Oído simula: anuncia los hechos del mundo. Sus teclas (`oido/*`) y su micrófono se quedan en su PC.
-  oido: ['sim/', 'juego/'],
+  // Oído simula: anuncia los hechos del mundo y avisa cuándo su radio terminó de decir un mensaje
+  // (`audio/radioDicho`). Sus teclas (`oido/*`) y su micrófono se quedan en su PC.
+  oido: ['sim/', 'audio/', 'juego/'],
   // Vista manda órdenes: cámaras, puertas y el radio.
   vista: ['vista/', 'radio/', 'juego/'],
 };

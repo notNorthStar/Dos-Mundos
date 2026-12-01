@@ -56,6 +56,7 @@ export const ESTILOS_VISTA = `
 .dmv-obj { margin-right:0.9em; opacity:0.3; text-decoration:line-through; }
 .dmv-obj.dmv-si { opacity:1; text-decoration:none; color:#e9ffe9; }
 .dmv-abierta { color:#5fe07a; } .dmv-cerrada { color:#ffb347; }
+.dmv-rechazo { color:#ff6a5a; font-weight:bold; }
 .dmv-destello { animation:dmv-destello 0.6s ease-out 1; }
 #panel-radio { position:relative; flex:1 1 0; min-width:0; min-height:0; overflow:hidden; }
 @keyframes dmv-latido { 0% { opacity:1; } 50% { opacity:0.15; } 100% { opacity:1; } }
